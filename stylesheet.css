@@ -323,3 +323,17 @@ body.generator {
 
 
 
+
+/* Clickable character images */
+.card > a.image-link {
+    display: block;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    line-height: 0;
+}
+
+.card > a.image-link:hover img {
+    transform: scale(1.04);
+    transition: transform 0.2s ease;
+}
