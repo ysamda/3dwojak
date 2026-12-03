@@ -1,0 +1,333 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zoomer Collection - 3D Wojak</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f4f4f4;
+    color: #222;
+}
+
+header {
+    background: #222;
+    padding: 16px;
+    text-align: center;
+}
+
+header a {
+    color: white;
+    text-decoration: none;
+}
+
+main {
+    max-width: 1200px;
+    margin: auto;
+    padding: 25px 18px;
+}
+
+h1, #count, #status { text-align: center; }
+
+.gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.image-card {
+    background: white;
+    padding: 12px;
+    border-radius: 9px;
+    box-shadow: 0 2px 8px #0002;
+    text-align: center;
+}
+
+.preview-button {
+    display: block;
+    width: 100%;
+    border: none;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.image-card img {
+    width: 100%;
+    height: 220px;
+    object-fit: contain;
+    background: #eee;
+    border-radius: 6px;
+    transition: transform .2s;
+}
+
+.preview-button:hover img {
+    transform: scale(1.03);
+}
+
+.image-card h3 {
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.download {
+    display: inline-block;
+    padding: 9px 18px;
+    background: #222;
+    color: white;
+    text-decoration: none;
+    border-radius: 5px;
+}
+
+.lightbox[hidden] { display: none; }
+
+.lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: #000f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.viewer-content {
+    text-align: center;
+    max-width: 95%;
+}
+
+.viewer-content img {
+    max-width: 85vw;
+    max-height: 75vh;
+    object-fit: contain;
+}
+
+.viewer-caption { color: white; }
+
+.viewer-download {
+    display: inline-block;
+    background: white;
+    color: #222;
+    padding: 10px 20px;
+    border-radius: 5px;
+    text-decoration: none;
+}
+
+.viewer-button {
+    position: absolute;
+    border: none;
+    background: #ffffff30;
+    color: white;
+    font-size: 28px;
+    padding: 10px 15px;
+    cursor: pointer;
+}
+
+.close-button { top: 20px; right: 25px; }
+.previous-button { left: 15px; top: 50%; }
+.next-button { right: 15px; top: 50%; }
+
+@media(max-width:600px) {
+    .gallery {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+    .image-card { padding: 7px; }
+    .image-card img { height: 150px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <a href="../index.html">← Back to 3D Wojak Gallery</a>
+</header>
+
+<main>
+    <h1>Zoomer Collection</h1>
+    <p style="text-align:center">
+        Explore and download original 3D Zoomer images.
+    </p>
+
+    <p id="count"></p>
+    <p id="status">Loading images...</p>
+
+    <div class="gallery" id="gallery"></div>
+</main>
+
+<div class="lightbox" id="lightbox" hidden>
+
+    <button class="viewer-button close-button"
+            id="close">×</button>
+
+    <button class="viewer-button previous-button"
+            id="previous">❮</button>
+
+    <div class="viewer-content">
+        <img id="viewer-image" alt="Zoomer preview">
+        <p class="viewer-caption" id="viewer-caption"></p>
+        <a class="viewer-download" id="viewer-download"
+           download>Download original</a>
+    </div>
+
+    <button class="viewer-button next-button"
+            id="next">❯</button>
+</div>
+
+<script>
+const folder = "../images/characters/zoomer/";
+
+const gallery = document.getElementById("gallery");
+const count = document.getElementById("count");
+const status = document.getElementById("status");
+
+const lightbox = document.getElementById("lightbox");
+const viewerImage = document.getElementById("viewer-image");
+const viewerCaption = document.getElementById("viewer-caption");
+const viewerDownload = document.getElementById("viewer-download");
+
+let images = [];
+let currentIndex = 0;
+
+function displayName(filename) {
+    return filename.replace(/\.[^.]+$/, "")
+        .replace(/[_-]+/g, " ");
+}
+
+function imageURL(filename) {
+    return folder + encodeURIComponent(filename);
+}
+
+function renderGallery() {
+    gallery.replaceChildren();
+
+    images.forEach((filename, index) => {
+        const url = imageURL(filename);
+
+        const card = document.createElement("div");
+        card.className = "image-card";
+
+        const preview = document.createElement("button");
+        preview.className = "preview-button";
+        preview.type = "button";
+
+        const img = document.createElement("img");
+        img.src = url;
+        img.alt = displayName(filename);
+        img.loading = "lazy";
+
+        preview.appendChild(img);
+        preview.addEventListener("click", () => openViewer(index));
+
+        const heading = document.createElement("h3");
+        heading.textContent = displayName(filename);
+
+        const download = document.createElement("a");
+        download.className = "download";
+        download.href = url;
+        download.download = filename;
+        download.textContent = "Download";
+
+        card.append(preview, heading, download);
+        gallery.appendChild(card);
+    });
+}
+
+async function loadGallery() {
+    try {
+        const response = await fetch(folder + "images.json",
+                                     {cache: "no-store"});
+
+        if (!response.ok) {
+            throw new Error("Cannot load images.json");
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+            throw new Error("Invalid image list");
+        }
+
+        images = data.filter(name =>
+            typeof name === "string" &&
+            /\.(png|jpe?g|webp|gif)$/i.test(name)
+        );
+
+        renderGallery();
+
+        count.textContent = images.length + " images";
+        status.textContent = images.length
+            ? ""
+            : "No images found.";
+
+    } catch (error) {
+        status.textContent = "Gallery error: " + error.message;
+    }
+}
+
+function openViewer(index) {
+    currentIndex = index;
+    updateViewer();
+    lightbox.hidden = false;
+    document.body.style.overflow = "hidden";
+}
+
+function updateViewer() {
+    const filename = images[currentIndex];
+    const url = imageURL(filename);
+
+    viewerImage.src = url;
+    viewerCaption.textContent =
+        (currentIndex + 1) + " / " + images.length +
+        " — " + displayName(filename);
+
+    viewerDownload.href = url;
+    viewerDownload.download = filename;
+}
+
+function nextImage() {
+    currentIndex = (currentIndex + 1) % images.length;
+    updateViewer();
+}
+
+function previousImage() {
+    currentIndex =
+        (currentIndex - 1 + images.length) % images.length;
+    updateViewer();
+}
+
+function closeViewer() {
+    lightbox.hidden = true;
+    viewerImage.src = "";
+    document.body.style.overflow = "";
+}
+
+document.getElementById("next").onclick = nextImage;
+document.getElementById("previous").onclick = previousImage;
+document.getElementById("close").onclick = closeViewer;
+
+lightbox.addEventListener("click", event => {
+    if (event.target === lightbox) closeViewer();
+});
+
+document.addEventListener("keydown", event => {
+    if (lightbox.hidden) return;
+
+    if (event.key === "Escape") closeViewer();
+    if (event.key === "ArrowRight") nextImage();
+    if (event.key === "ArrowLeft") previousImage();
+});
+
+loadGallery();
+</script>
+
+</body>
+</html>
