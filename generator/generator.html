@@ -1,85 +1,439 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name ="viewport" content="width=device-width, initial-scale=1">
-         <link rel="stylesheet" href="../stylesheet.css">
-        <title>
-            3DWojak Meme Generator
-        </title>
-         <!-- Google tag (gtag.js) -->
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-6SQ5CGGEC6"></script>
-<script>
-  window.dataLayer = window.dataLayer || [];
-  function gtag(){dataLayer.push(arguments);}
-  gtag('js', new Date());
-
-  gtag('config', 'G-6SQ5CGGEC6');
-</script>
-<!--adsterra-->
-<script async="async" data-cfasync="false" src="https://pl28120557.profitablecpmratenetwork.com/3ce488d36a601bc445ee2ad53ce33b7f/invoke.js"></script>
-<div id="container-3ce488d36a601bc445ee2ad53ce33b7f"></div>
-
-        </head>
-        <body class="generator">
-             <header style="background: #222; padding: 10px;">
-     <nav style="display: flex; gap: 20px; justify-content: center;">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="../stylesheet.css">
+  <title>Wojak Studio — 3DWojak</title>
+  <!-- Google tag (gtag.js) -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-6SQ5CGGEC6"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-6SQ5CGGEC6');
+  </script>
+  <!--adsterra (kept from the old generator page)-->
+  <script async="async" data-cfasync="false" src="https://pl28120557.profitablecpmratenetwork.com/3ce488d36a601bc445ee2ad53ce33b7f/invoke.js"></script>
+  <style>
+    .studio { max-width: 720px; margin: 20px auto; padding: 0 16px; text-align: center; }
+    .studio-banner { border-radius: 8px; padding: 12px 16px; margin: 16px 0; font-weight: bold; }
+    .studio-banner.open   { background: #e2f4e2; color: #14532d; }
+    .studio-banner.busy   { background: #fdf3d7; color: #713f12; }
+    .studio-banner.closed { background: #f3e2e2; color: #7f1d1d; }
+    .studio textarea { width: 100%; box-sizing: border-box; min-height: 110px;
+      padding: 12px; font-size: 16px; border: 2px solid #333; border-radius: 8px; }
+    .studio-toggles { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+    .studio-toggle { padding: 10px 22px; font-size: 16px; border-radius: 999px;
+      border: 2px solid #333; background: #fff; color: #333; cursor: pointer; }
+    .studio-toggle[aria-pressed="true"] { background: #222; color: #fff; }
+    .studio-toggle:disabled { opacity: 0.45; cursor: not-allowed; }
+    #generateBtn { padding: 14px 44px; font-size: 20px; font-weight: bold; border: none;
+      border-radius: 8px; background: #d4a017; color: #000; cursor: pointer; margin: 10px 0; }
+    #generateBtn:disabled { background: #bbb; cursor: not-allowed; }
+    #turnstile-widget { display: flex; justify-content: center; margin: 10px 0; min-height: 65px; }
+    .studio-msg { min-height: 1.4em; margin: 10px 0; }
+    .studio-msg.error { color: #b91c1c; font-weight: bold; }
+    .studio-progress { margin: 20px 0; }
+    .studio-bar { height: 18px; background: #e5e5e5; border-radius: 999px; overflow: hidden; }
+    .studio-bar > div { height: 100%; width: 0%; background: #d4a017; transition: width 0.6s ease; }
+    .studio-video { margin: 20px 0; }
+    .studio-video video { max-width: 100%; border-radius: 8px; background: #000; }
+    .studio-video video.portrait { max-height: 70vh; }
+    .studio-download { display: inline-block; margin-top: 10px; padding: 10px 26px;
+      background: #3498db; color: #fff; border-radius: 6px; text-decoration: none; font-weight: bold; }
+    .studio-note { color: #555; font-size: 14px; }
+    .studio-promo { margin: 32px 0 8px; }
+    .studio-youtube { display: inline-block; padding: 14px 28px; margin: 4px; background: #ff0000;
+      color: #fff; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 18px; }
+    .studio-kofi { display: inline-block; margin: 4px; vertical-align: top; }
+  </style>
+</head>
+<body class="generator">
+  <header style="background: #222; padding: 10px;">
+    <nav style="display: flex; gap: 20px; justify-content: center; flex-wrap: wrap;">
       <a href="/index.html" style="color: white; text-decoration: none;">Home</a>
       <a href="/about.html" style="color: white; text-decoration: none;">About</a>
+      <a href="/generator/generator.html" style="color: white; text-decoration: none;">Wojak Studio</a>
+      <a href="/board.html" style="color: white; text-decoration: none;">3Dwojak board</a>
       <a href="/privacy.html" style="color: white; text-decoration: none;">Privacy Policy</a>
       <a href="https://www.youtube.com/@ysamateurmusic" target="_blank" style="color: white; text-decoration: none;">YouTube</a>
-        </nav>
-        </header>
+    </nav>
+  </header>
+  <div id="container-3ce488d36a601bc445ee2ad53ce33b7f"></div>
+
+  <main class="studio">
+    <h1>Wojak Studio</h1>
+    <p>Type an idea, get a finished Wojak video. Free — up to 4 credits a day
+       (Short = 1 credit, Longform = 2 credits).</p>
+
+    <div id="statusBanner" class="studio-banner closed">Checking if the Studio is open…</div>
+
+    <label for="promptInput" style="display:block;text-align:left;font-weight:bold;">Your idea</label>
+    <textarea id="promptInput" maxlength="2000" disabled
+      placeholder="e.g. Wojak tries to fix his PC at 3am and Zoomer keeps giving bad advice"></textarea>
+
+    <div class="studio-toggles">
+      <button type="button" id="toggleSubtitles" class="studio-toggle" aria-pressed="true" disabled>Subtitles</button>
+      <button type="button" id="toggleLongform" class="studio-toggle" aria-pressed="false" disabled>Longform</button>
+      <button type="button" id="toggleShort" class="studio-toggle" aria-pressed="true" disabled>Short</button>
+    </div>
+    <p class="studio-note" id="costNote">Short (under 1 minute, vertical) = 1 credit.</p>
+
+    <div id="turnstile-widget"></div>
+    <button type="button" id="generateBtn" disabled>Generate video</button>
+    <p class="studio-msg" id="message" role="status"></p>
+    <p class="studio-note" id="creditsNote"></p>
+
+    <section id="progressSection" class="studio-progress" hidden>
+      <h2 id="progressTitle">Your video is in the queue</h2>
+      <p id="progressDetail"></p>
+      <div class="studio-bar"><div id="progressFill"></div></div>
+      <p class="studio-note">You can leave this page and come back — your video will still be here.</p>
+    </section>
+
+    <section id="resultSection" hidden>
+      <h2>Your video is ready</h2>
+      <div id="videoList"></div>
+      <p class="studio-note">Download it soon — videos are deleted after 7 days.</p>
+    </section>
+
+    <section class="studio-promo">
+      <!-- Only two promo buttons (jj's call): mixed videos+Shorts playlist
+           "3d wojak" (PLQH9jOG_kLuE), and Ko-fi donation
+           (same account/widget as homepage). -->
+      <a id="youtubeBtn" class="studio-youtube" target="_blank" rel="noopener"
+         href="https://www.youtube.com/watch?v=ahOa7v6VCQg&list=PLQH9jOG_kLuE">▶ See 3D Wojak videos</a>
+      <span class="studio-kofi" id="kofiBtn">
+        <script type="text/javascript" src="https://storage.ko-fi.com/cdn/widget/Widget_2.js"></script>
+        <script type="text/javascript">
+          kofiwidget2.init("Support me on Ko-fi", "#d4a017", "H2W8210R3K");
+          kofiwidget2.draw();
+        </script>
+      </span>
+    </section>
+  </main>
+
+  <footer>
+    <p style="text-align:center; color:black; padding:20px;">
+      © 2025 3Dwojak.com — All 3D models are original works by ys. All rights reserved.
+    </p>
+  </footer>
+
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"></script>
+  <script>
+  "use strict";
+  // ===================== configuration =====================
+  // Worker on workers.dev (3dwojak.com DNS is not in Cloudflare, so
+  // no custom domain; identity travels as header tokens instead of
+  // cross-site cookies).
+  const API_BASE = "https://3dwojak-studio-gateway.sxotaro545.workers.dev";
+  const TURNSTILE_SITE_KEY = "0x4AAAAAAGbhdFAMNJIABQGY"; // existing board widget, same domains
+  // No opening hours: visitors are in many time zones.
+  const CLOSED_TEXT = "please check again later";
+  const STATUS_POLL_MS = 20000;
+  const JOB_POLL_MS = 5000;
+  const JOB_STORAGE_KEY = "wojak_studio_job_id";
+  const VISITOR_STORAGE_KEY = "wojak_studio_visitor_token";
+  const OWNER_STORAGE_KEY = "wojak_studio_owner_token";
+
+  // ===================== elements / state =====================
+  const el = (id) => document.getElementById(id);
+  const banner = el("statusBanner"), promptInput = el("promptInput"),
+        generateBtn = el("generateBtn"), message = el("message"),
+        creditsNote = el("creditsNote"), costNote = el("costNote"),
+        progressSection = el("progressSection"), progressTitle = el("progressTitle"),
+        progressDetail = el("progressDetail"), progressFill = el("progressFill"),
+        resultSection = el("resultSection"), videoList = el("videoList");
+  const toggles = {
+    subtitles: el("toggleSubtitles"),
+    longform: el("toggleLongform"),
+    short: el("toggleShort"),
+  };
+  let studioOpen = false, queueFull = false, submitting = false,
+      jobActive = false, completedTracked = false;
+  let turnstileWidgetId = null, turnstileToken = null;
+  let jobTimer = null;
+
+  // Visitor/owner identity: random tokens kept in localStorage and
+  // sent as headers (the API is cross-site on workers.dev, where
+  // cookies are blocked). Owner token is only present if jj stored
+  // one; visitors never have it.
+  function storedToken(key) {
+    try { return localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function storeToken(key, value) {
+    try { localStorage.setItem(key, value); } catch (e) { /* private mode */ }
+  }
+  function authHeaders(headers) {
+    const h = Object.assign({}, headers || {});
+    const visitor = storedToken(VISITOR_STORAGE_KEY);
+    if (visitor && /^[0-9a-f]{64}$/.test(visitor)) h["X-Visitor-Token"] = visitor;
+    const owner = storedToken(OWNER_STORAGE_KEY);
+    if (owner) h["X-Owner-Token"] = owner;
+    return h;
+  }
+
+  function ga(name, params) {
+    if (typeof gtag === "function") gtag("event", name, params || {});
+  }
+  function setMessage(text, isError) {
+    message.textContent = text || "";
+    message.className = "studio-msg" + (isError ? " error" : "");
+  }
+  function pressed(btn) { return btn.getAttribute("aria-pressed") === "true"; }
+  function setPressed(btn, on) { btn.setAttribute("aria-pressed", on ? "true" : "false"); }
+  function creditCost() { return pressed(toggles.longform) ? 2 : 1; }
+
+  function refreshCostNote() {
+    const parts = [];
+    if (pressed(toggles.longform)) parts.push("Longform (landscape, 2–3 minutes)");
+    if (pressed(toggles.short)) parts.push("Short (under 1 minute, vertical)");
+    costNote.textContent = parts.join(" + ") + " = " + creditCost() +
+      (creditCost() === 1 ? " credit." : " credits.") +
+      " Daily limit: 4 credits.";
+  }
+
+  function refreshControls() {
+    const usable = studioOpen && !queueFull && !submitting && !jobActive;
+    promptInput.disabled = !studioOpen || jobActive;
+    generateBtn.disabled = !usable;
+    for (const btn of Object.values(toggles)) btn.disabled = !studioOpen || jobActive;
+    generateBtn.textContent = jobActive ? "Making your video…" : "Generate video";
+  }
+
+  for (const [name, btn] of Object.entries(toggles)) {
+    btn.addEventListener("click", () => {
+      const turningOff = pressed(btn);
+      if (turningOff && (name === "longform" || name === "short") &&
+          !pressed(name === "longform" ? toggles.short : toggles.longform)) {
+        setMessage("Pick at least one: Longform or Short.", true);
+        return;
+      }
+      setPressed(btn, !turningOff);
+      setMessage("");
+      refreshCostNote();
+    });
+  }
+
+  // ===================== Turnstile (same pattern as board.html) =====================
+  function initTurnstile() {
+    if (!window.turnstile) return;
+    if (turnstileWidgetId !== null) return;
+    turnstileWidgetId = window.turnstile.render(el("turnstile-widget"), {
+      sitekey: TURNSTILE_SITE_KEY,
+      callback: (token) => { turnstileToken = token; },
+      "expired-callback": () => { turnstileToken = null; },
+      "error-callback": () => { turnstileToken = null; },
+    });
+  }
+  function resetTurnstile() {
+    turnstileToken = null;
+    if (window.turnstile && turnstileWidgetId !== null) window.turnstile.reset(turnstileWidgetId);
+  }
+  window.addEventListener("load", initTurnstile);
+
+  // ===================== status =====================
+  let viewTracked = false;
+  async function pollStatus() {
+    let data = null;
+    try {
+      const r = await fetch(API_BASE + "/api/status");
+      if (r.ok) data = await r.json();
+    } catch (e) { /* network error -> treat as closed */ }
+    studioOpen = !!(data && data.open);
+    const waiting = data ? (data.queue_waiting || 0) : 0;
+    const maxWaiting = data ? (data.queue_max_waiting || 3) : 3;
+    const running = !!(data && data.running);
+    queueFull = studioOpen && waiting >= maxWaiting;
+    let state;
+    if (!studioOpen) {
+      state = "closed";
+      banner.className = "studio-banner closed";
+      banner.textContent = "Studio closed — " + CLOSED_TEXT + ".";
+    } else if (queueFull) {
+      state = "busy";
+      banner.className = "studio-banner busy";
+      banner.textContent = "Studio is busy — the queue is full (" + waiting +
+        " waiting). Please try again in a few minutes.";
+    } else if (running || waiting > 0) {
+      state = "busy";
+      banner.className = "studio-banner busy";
+      banner.textContent = "Studio open — busy right now (" + waiting +
+        " waiting). You can join the queue.";
+    } else {
+      state = "open";
+      banner.className = "studio-banner open";
+      banner.textContent = "Studio open — no queue. Make your video now.";
+    }
+    if (!viewTracked) { viewTracked = true; ga("studio_view", { studio_status: state }); }
+    refreshControls();
+  }
+
+  // ===================== job polling =====================
+  function showProgress(job) {
+    progressSection.hidden = false;
+    const pos = job.position || 0;
+    if (job.status === "queued") {
+      progressTitle.textContent = pos > 0
+        ? "In the queue — position " + pos
+        : "In the queue — next up";
+    } else {
+      progressTitle.textContent = "Making your video…";
+    }
+    const bits = [];
+    if (job.message) bits.push(job.message);
+    if (job.eta_minutes) bits.push("about " + job.eta_minutes + " min to go");
+    progressDetail.textContent = bits.join(" · ");
+    const pct = Math.max(0, Math.min(100, job.progress || 0));
+    progressFill.style.width = pct + "%";
+  }
+
+  function showResult(job) {
+    progressSection.hidden = true;
+    resultSection.hidden = false;
+    videoList.textContent = "";
+    for (const out of (job.outputs || [])) {
+      const wrap = document.createElement("div");
+      wrap.className = "studio-video";
+      const label = document.createElement("h3");
+      label.textContent = out.format === "portrait" ? "Short (vertical)" : "Longform (landscape)";
+      const video = document.createElement("video");
+      video.controls = true;
+      video.playsInline = true;
+      video.src = out.url;
+      if (out.format === "portrait") video.className = "portrait";
+      const dl = document.createElement("a");
+      dl.className = "studio-download";
+      dl.href = out.url;
+      dl.download = "wojak-" + out.format + ".mp4";
+      dl.textContent = "Download";
+      dl.addEventListener("click", () => ga("video_download", { format: out.format }));
+      wrap.append(label, video, document.createElement("br"), dl);
+      videoList.appendChild(wrap);
+    }
+    if (!completedTracked) { completedTracked = true; ga("video_completed"); resultSection.scrollIntoView({ behavior: "smooth" }); }
+  }
+
+  function endJob() {
+    jobActive = false;
+    if (jobTimer) { clearInterval(jobTimer); jobTimer = null; }
+    refreshControls();
+    pollStatus();
+  }
+
+  async function pollJob(jobId) {
+    let data = null;
+    try {
+      const r = await fetch(API_BASE + "/api/jobs/" + encodeURIComponent(jobId),
+                            { headers: authHeaders() });
+      if (r.status === 404) { // expired or not ours anymore
+        localStorage.removeItem(JOB_STORAGE_KEY);
+        progressSection.hidden = true;
+        endJob();
+        return;
+      }
+      if (r.ok) data = await r.json();
+    } catch (e) { /* keep polling through network blips */ }
+    if (!data) return;
+    if (data.status === "completed") {
+      showResult(data);
+      setMessage("Done! Your video is below.");
+      endJob();
+    } else if (data.status === "failed" || data.status === "cancelled") {
+      progressSection.hidden = true;
+      localStorage.removeItem(JOB_STORAGE_KEY);
+      setMessage("Sorry, that video failed" +
+        (data.error ? " (" + data.error + ")" : "") +
+        ". Your credit was refunded — please try again.", true);
+      endJob();
+    } else {
+      jobActive = true;
+      showProgress(data);
+      refreshControls();
+    }
+  }
+
+  function watchJob(jobId) {
+    jobActive = true;
+    completedTracked = false;
+    resultSection.hidden = true;
+    progressSection.hidden = false;
+    refreshControls();
+    pollJob(jobId);
+    if (jobTimer) clearInterval(jobTimer);
+    jobTimer = setInterval(() => pollJob(jobId), JOB_POLL_MS);
+  }
+
+  // ===================== submit =====================
+  const ERROR_TEXT = {
+    studio_closed: "The Studio just closed. Please come back when it is open — no credit was used.",
+    queue_full: "The queue just filled up. Please wait a few minutes and try again — no credit was used.",
+    limit_reached: "You have used today's free credits. They refill within 24 hours — please come back tomorrow.",
+    job_already_active: "You already have a video being made. Wait for it to finish first.",
+    turnstile_failed: "The human check failed. Please complete it again and retry.",
+    prompt_required: "Type your idea first.",
+    format_required: "Pick at least one: Longform or Short.",
+  };
+
+  generateBtn.addEventListener("click", async () => {
+    const prompt = promptInput.value.trim();
+    if (!prompt) { setMessage(ERROR_TEXT.prompt_required, true); return; }
+    if (!turnstileToken) {
+      setMessage("Please complete the human check above first.", true);
+      el("turnstile-widget").scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    ga("generate_click", {
+      longform: pressed(toggles.longform), short: pressed(toggles.short),
+      subtitles: pressed(toggles.subtitles),
+    });
+    submitting = true; refreshControls(); setMessage("Sending your idea…");
+    try {
+      const r = await fetch(API_BASE + "/api/jobs", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          prompt: prompt,
+          subtitles: pressed(toggles.subtitles),
+          longform: pressed(toggles.longform),
+          short: pressed(toggles.short),
+          turnstile_token: turnstileToken,
+        }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (data.visitor_token) storeToken(VISITOR_STORAGE_KEY, data.visitor_token);
+      if (!r.ok) {
+        const code = data.error || "";
+        if (code === "limit_reached") ga("limit_reached");
+        if (code === "queue_full") ga("queue_full");
+        setMessage(ERROR_TEXT[code] || "Something went wrong. Please try again in a minute.", true);
+        return;
+      }
+      if (typeof data.credits_left === "number") {
+        creditsNote.textContent = "Credits left today: " + data.credits_left + " of 4.";
+      }
+      localStorage.setItem(JOB_STORAGE_KEY, data.job_id);
+      setMessage("");
+      watchJob(data.job_id);
+    } catch (e) {
+      setMessage("Could not reach the Studio. Check your connection and try again.", true);
+    } finally {
+      submitting = false;
+      resetTurnstile();
+      refreshControls();
+    }
+  });
 
 
-         <main class="generator">
-              <section id="instructions" style="max-width: 500px; margin: 20px auto; text-align: left;">
-                    
-                    <h2>How to Use the 3D Wojak Meme Generator</h2>
-                    <ol>
-                    <li><strong> Choose a character and press generate meme button:</strong></li>
-                    <li><strong>Enter your captions:</strong></li>
-                    <li><strong>Download:</strong></li>
-                    </ol>
-                </section>
-            <div class = "controls">
-                <select id ="characterSelect">
-                    <option value = "wojak.png">wojak</option>
-                    <option value = "zoomer.png">zoomer</option>
-             </select>
-             <input id="topText" type = "text" placeholder="Top Text">
-             <input id = "bottomText" type = "text" placeholder = "Bottom Text">
-             <button id="generateBtn" > Generate Meme</button>
-
-            </div>
-            <div class="canvas-wrapper">
-                <canvas id = "memeCanvas" width = "500" height = "500"></canvas>
-            </div>
-            <button id = "downloadBtn" style="display:none ;">Download Button</button>
-        </main>
-        <script src ="script.js"></script>
-
-         <section id="examples">
-            <h2>example memes</h2>
-            <p>here are some wholesome  lighthearted Wojak-style memes generated with our tool:</p>
-            <div class="meme-gallery">
-                <div class="meme-item">
-                    <img src="images/wojakmeme.png" alt="wojak-meme">
-                    <p>This is the 3d wojak </p>
-                </div>
-            
-                <div class ="meme-item">
-                    <img src = "images/zoomermeme.png" alt = "zoomer-meme">
-                    <p>This is 3d zoomer</p>
-                </div>
-            </div>
-
-
-            
-        </section>
-    </body>
-
-
-
-    
+  // ===================== init =====================
+  el("youtubeBtn").addEventListener("click", () => ga("youtube_click"));
+  el("kofiBtn").addEventListener("click", () => ga("kofi_click"), true);
+  refreshCostNote();
+  pollStatus();
+  setInterval(pollStatus, STATUS_POLL_MS);
+  const savedJob = localStorage.getItem(JOB_STORAGE_KEY);
+  if (savedJob) watchJob(savedJob); // survive refresh mid-render
+  </script>
+</body>
 </html>
