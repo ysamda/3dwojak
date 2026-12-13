@@ -15,7 +15,7 @@
     </head>
     <body>
 <h1>Privacy Policy</h1>
-<p>Last updated: July 05, 2025</p>
+<p>Last updated: December 13, 2026</p>
 <p>This Privacy Policy describes Our policies and procedures on the collection, use and disclosure of Your information when You use the Service and tells You about Your privacy rights and how the law protects You.</p>
 <p>We use Your Personal data to provide and improve the Service. By using the Service, You agree to the collection and use of information in accordance with this Privacy Policy. This Privacy Policy has been created with the help of the <a href="https://www.termsfeed.com/privacy-policy-generator/" target="_blank">Privacy Policy Generator</a>.</p>
 <h2>Interpretation and Definitions</h2>
@@ -167,6 +167,16 @@
 </ul>
 <h3>Security of Your Personal Data</h3>
 <p>The security of Your Personal Data is important to Us, but remember that no method of transmission over the Internet, or method of electronic storage is 100% secure. While We strive to use commercially acceptable means to protect Your Personal Data, We cannot guarantee its absolute security.</p>
+<h2>Wojak Studio</h2>
+<p>Wojak Studio lets you generate a video from a text idea without an account. To run the daily free limit and the generation queue, we use:</p>
+<ul>
+<li><strong>A random token in your browser storage.</strong> When you submit a video, the Studio page stores a random token (and your current job's ID) in your browser's local storage so we can count your daily free credits and show you your own video when you come back. On our server we store only a cryptographic hash (HMAC) of the token, not the token itself. Clearing your browser's site data for 3dwojak.com resets it.</li>
+<li><strong>Your IP address, hashed.</strong> We store only a keyed cryptographic hash (HMAC) of your IP address — never the address itself — to enforce a per-network daily limit and prevent abuse. These hashes are kept for up to 30 days and then deleted.</li>
+<li><strong>Your idea text and finished video.</strong> Your prompt is stored with the generation job and sent to our own computer, which renders the video. Finished videos are stored for <strong>7 days</strong> so you can download them, then automatically deleted. Job records (prompt, timestamps, status) are kept for operating the service and measuring demand.</li>
+<li><strong>Human verification.</strong> We use Cloudflare Turnstile to check that submissions come from a person, not a bot. Cloudflare processes this check under its own privacy policy.</li>
+<li><strong>Analytics.</strong> We use Google Analytics to count Studio visits and actions such as generating or downloading a video, as described elsewhere in this policy.</li>
+</ul>
+<p>We do not sell this information, and no account, name, or email is required to use Wojak Studio.</p>
 <h2>Children's Privacy</h2>
 <p>Our Service does not address anyone under the age of 13. We do not knowingly collect personally identifiable information from anyone under the age of 13. If You are a parent or guardian and You are aware that Your child has provided Us with Personal Data, please contact Us. If We become aware that We have collected Personal Data from anyone under the age of 13 without verification of parental consent, We take steps to remove that information from Our servers.</p>
 <p>If We need to rely on consent as a legal basis for processing Your information and Your country requires consent from a parent, We may require Your parent's consent before We collect and use that information.</p>
