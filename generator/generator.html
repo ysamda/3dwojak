@@ -43,6 +43,24 @@
     .studio-download { display: inline-block; margin-top: 10px; padding: 10px 26px;
       background: #3498db; color: #fff; border-radius: 6px; text-decoration: none; font-weight: bold; }
     .studio-note { color: #555; font-size: 14px; }
+    .studio-yt { margin: 16px auto 4px; max-width: 560px; text-align: left;
+      border: 2px solid #333; border-radius: 8px; padding: 14px; }
+    .studio-yt label { display: block; font-weight: bold; margin: 8px 0 4px; }
+    .studio-yt input[type="text"], .studio-yt textarea, .studio-yt select {
+      width: 100%; box-sizing: border-box; padding: 9px; font-size: 15px;
+      border: 1px solid #999; border-radius: 6px; }
+    .studio-yt textarea { min-height: 64px; }
+    .studio-yt-btn { display: block; width: 100%; margin-top: 12px; padding: 13px;
+      background: #ff0000; color: #fff; border: none; border-radius: 8px;
+      font-size: 17px; font-weight: bold; cursor: pointer; }
+    .studio-yt-btn:disabled { background: #bbb; cursor: not-allowed; }
+    .studio-yt-status { margin: 10px 0 0; min-height: 1.3em; }
+    .studio-yt-status.error { color: #b91c1c; font-weight: bold; }
+    .studio-yt-bar { height: 14px; background: #e5e5e5; border-radius: 999px;
+      overflow: hidden; margin-top: 8px; }
+    .studio-yt-bar > div { height: 100%; width: 0%; background: #ff0000;
+      transition: width 0.5s ease; }
+
     .studio-promo { margin: 32px 0 8px; }
     .studio-youtube { display: inline-block; padding: 14px 28px; margin: 4px; background: #ff0000;
       color: #fff; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 18px; }
@@ -154,6 +172,7 @@
       jobActive = false, completedTracked = false;
   let turnstileWidgetId = null, turnstileToken = null;
   let jobTimer = null;
+  let currentJobId = null;
 
   // Visitor/owner identity: random tokens kept in localStorage and
   // sent as headers (the API is cross-site on workers.dev, where
@@ -289,6 +308,217 @@
     progressFill.style.width = pct + "%";
   }
 
+
+  // ===================== YouTube direct upload =====================
+  // Visitor uploads to THEIR OWN channel without leaving this page:
+  // Google sign-in in a popup, then this page polls the Worker,
+  // which sends the video to YouTube chunk by chunk.
+  const YT_DEFAULT_DESCRIPTION =
+    "Made with Wojak Studio — create your own Wojak video at https://3dwojak.com\n\n#wojak #3dwojak #shorts";
+  let ytPending = null; // {jobId, format, ui} waiting for popup sign-in
+
+  function ytTitle(job) {
+    const fromPrompt = (job.prompt || promptInput.value || "").trim();
+    return (fromPrompt || "Wojak Studio video").slice(0, 100);
+  }
+
+  function buildYoutubeBox(job, out) {
+    const box = document.createElement("div");
+    box.className = "studio-yt";
+    const heading = document.createElement("h3");
+    heading.textContent = "Upload to your YouTube channel";
+    heading.style.margin = "0 0 4px";
+    const note = document.createElement("p");
+    note.className = "studio-note";
+    note.style.margin = "0";
+    note.textContent = "Publish straight from here — you stay on this page.";
+
+    const titleLabel = document.createElement("label");
+    titleLabel.textContent = "Title";
+    const title = document.createElement("input");
+    title.type = "text"; title.maxLength = 100; title.value = ytTitle(job);
+
+    const descLabel = document.createElement("label");
+    descLabel.textContent = "Description";
+    const desc = document.createElement("textarea");
+    desc.maxLength = 5000; desc.value = YT_DEFAULT_DESCRIPTION;
+
+    const privLabel = document.createElement("label");
+    privLabel.textContent = "Who can watch";
+    const privacy = document.createElement("select");
+    for (const [value, label] of [["public", "Public"],
+                                  ["unlisted", "Unlisted (link only)"],
+                                  ["private", "Private (only me)"]]) {
+      const opt = document.createElement("option");
+      opt.value = value; opt.textContent = label;
+      privacy.appendChild(opt);
+    }
+
+    const btn = document.createElement("button");
+    btn.type = "button"; btn.className = "studio-yt-btn";
+    btn.textContent = "▶ Upload to YouTube";
+
+    const bar = document.createElement("div");
+    bar.className = "studio-yt-bar"; bar.hidden = true;
+    const fill = document.createElement("div");
+    bar.appendChild(fill);
+
+    const status = document.createElement("p");
+    status.className = "studio-yt-status";
+    status.setAttribute("role", "status");
+
+    box.append(heading, note, titleLabel, title, descLabel, desc,
+               privLabel, privacy, btn, bar, status);
+    const ui = { box, title, desc, privacy, btn, bar, fill, status };
+    btn.addEventListener("click", () => startYoutubeUpload(job, out, ui));
+    checkYoutubeStatus(job, out, ui); // already published / resuming?
+    return box;
+  }
+
+  function ytSetStatus(ui, text, isError) {
+    ui.status.textContent = text || "";
+    ui.status.className = "studio-yt-status" + (isError ? " error" : "");
+  }
+
+  function ytDone(ui, url) {
+    ui.bar.hidden = true;
+    ui.btn.disabled = true;
+    ui.btn.textContent = "✅ Published on YouTube";
+    ui.status.textContent = "";
+    ui.status.className = "studio-yt-status";
+    if (url) {
+      const a = document.createElement("a");
+      a.href = url; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = "Watch it on YouTube ↗";
+      ui.status.append("✅ Published! ", a,
+        " — now make your next video above.");
+    } else {
+      ui.status.textContent = "✅ Published on your channel!";
+    }
+  }
+
+  function ytFailed(ui, text) {
+    ui.bar.hidden = true;
+    ui.btn.disabled = false;
+    ui.btn.textContent = "▶ Try uploading again";
+    ytSetStatus(ui, text, true);
+  }
+
+  async function checkYoutubeStatus(job, out, ui) {
+    try {
+      const r = await fetch(API_BASE + "/api/youtube/status?job_id=" +
+        encodeURIComponent(currentJobId) + "&format=" + out.format,
+        { headers: authHeaders() });
+      if (!r.ok) return;
+      const data = await r.json();
+      if (data.status === "done") ytDone(ui, data.youtube_url);
+      else if (data.status === "uploading") {
+        ui.btn.disabled = true;
+        ui.bar.hidden = false;
+        ytSetStatus(ui, "Uploading to YouTube… " + data.progress + "%");
+        advanceYoutubeUpload(job, out, ui);
+      }
+    } catch (e) { /* status check is best-effort */ }
+  }
+
+  async function startYoutubeUpload(job, out, ui) {
+    ga("youtube_upload_click", { format: out.format });
+    ui.btn.disabled = true;
+    ytSetStatus(ui, "Opening Google sign-in…");
+    // Open the popup synchronously (before any await) so popup
+    // blockers allow it; navigate it once the Worker answers.
+    const popup = window.open("about:blank", "wojak-youtube-auth",
+                              "width=520,height=640");
+    if (!popup) {
+      ytFailed(ui, "Your browser blocked the sign-in popup. " +
+        "Allow popups for 3dwojak.com, then try again.");
+      return;
+    }
+    try {
+      const r = await fetch(API_BASE + "/api/youtube/start", {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          job_id: currentJobId,
+          format: out.format,
+          title: ui.title.value.trim(),
+          description: ui.desc.value,
+          privacy: ui.privacy.value,
+        }),
+      });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.auth_url) {
+        popup.close();
+        ytFailed(ui, data.error === "youtube_not_configured"
+          ? "YouTube upload is not available yet. Please download the video instead."
+          : data.error === "title_required"
+            ? "Type a title first."
+            : "Could not start the upload. Please try again.");
+        return;
+      }
+      ytPending = { job, out, ui };
+      popup.location.href = data.auth_url;
+      ytSetStatus(ui, "Sign in to Google in the popup window…");
+    } catch (e) {
+      popup.close();
+      ytFailed(ui, "Could not reach the Studio. Check your connection and try again.");
+    }
+  }
+
+  // The popup posts back here when Google sign-in finishes.
+  window.addEventListener("message", (event) => {
+    if (event.origin !== API_BASE) return;
+    const data = event.data || {};
+    if (data.type !== "wojak-youtube-auth" || !ytPending) return;
+    const { job, out, ui } = ytPending;
+    ytPending = null;
+    if (!data.ok) {
+      ytFailed(ui, "YouTube sign-in did not finish. Please try again.");
+      return;
+    }
+    ui.bar.hidden = false;
+    ui.fill.style.width = "0%";
+    ytSetStatus(ui, "Uploading to YouTube… 0%");
+    advanceYoutubeUpload(job, out, ui);
+  });
+
+  // Poll the Worker; each call sends one chunk to YouTube.
+  async function advanceYoutubeUpload(job, out, ui) {
+    if (ui.advancing) return;
+    ui.advancing = true;
+    try {
+      for (;;) {
+        let data = null;
+        try {
+          const r = await fetch(API_BASE + "/api/youtube/advance", {
+            method: "POST",
+            headers: authHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ job_id: currentJobId, format: out.format }),
+          });
+          if (r.ok) data = await r.json();
+        } catch (e) { /* network blip: keep polling */ }
+        if (data && data.status === "done") {
+          ga("youtube_upload_complete", { format: out.format });
+          ytDone(ui, data.youtube_url);
+          return;
+        }
+        if (data && data.status === "failed") {
+          ytFailed(ui, (data.error || "The upload failed.") +
+            " Your video is still here — you can retry or download it.");
+          return;
+        }
+        if (data) {
+          ui.fill.style.width = data.progress + "%";
+          ytSetStatus(ui, "Uploading to YouTube… " + data.progress +
+            "% — keep this page open.");
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+      }
+    } finally {
+      ui.advancing = false;
+    }
+  }
+
   function showResult(job) {
     progressSection.hidden = true;
     resultSection.hidden = false;
@@ -309,7 +539,8 @@
       dl.download = "wojak-" + out.format + ".mp4";
       dl.textContent = "Download";
       dl.addEventListener("click", () => ga("video_download", { format: out.format }));
-      wrap.append(label, video, document.createElement("br"), dl);
+      wrap.append(label, video, document.createElement("br"), dl,
+                  buildYoutubeBox(job, out));
       videoList.appendChild(wrap);
     }
     if (!completedTracked) { completedTracked = true; ga("video_completed"); resultSection.scrollIntoView({ behavior: "smooth" }); }
@@ -355,6 +586,7 @@
   }
 
   function watchJob(jobId) {
+    currentJobId = jobId;
     jobActive = true;
     completedTracked = false;
     resultSection.hidden = true;
