@@ -380,7 +380,7 @@
     ui.status.className = "studio-yt-status" + (isError ? " error" : "");
   }
 
-  function ytDone(ui, url) {
+  function ytDone(ui, url, thumbAttached) {
     ui.bar.hidden = true;
     ui.btn.disabled = true;
     ui.btn.textContent = "✅ Published on YouTube";
@@ -391,9 +391,11 @@
       a.href = url; a.target = "_blank"; a.rel = "noopener";
       a.textContent = "Watch it on YouTube ↗";
       ui.status.append("✅ Published! ", a,
+        (thumbAttached ? " Thumbnail attached." : "") +
         " — now make your next video above.");
     } else {
-      ui.status.textContent = "✅ Published on your channel!";
+      ui.status.textContent = "✅ Published on your channel!" +
+        (thumbAttached ? " Thumbnail attached." : "");
     }
   }
 
@@ -411,7 +413,7 @@
         { headers: authHeaders() });
       if (!r.ok) return;
       const data = await r.json();
-      if (data.status === "done") ytDone(ui, data.youtube_url);
+      if (data.status === "done") ytDone(ui, data.youtube_url, data.thumbnail_attached);
       else if (data.status === "uploading") {
         ui.btn.disabled = true;
         ui.bar.hidden = false;
@@ -499,7 +501,7 @@
         } catch (e) { /* network blip: keep polling */ }
         if (data && data.status === "done") {
           ga("youtube_upload_complete", { format: out.format });
-          ytDone(ui, data.youtube_url);
+          ytDone(ui, data.youtube_url, data.thumbnail_attached);
           return;
         }
         if (data && data.status === "failed") {
@@ -523,7 +525,23 @@
     progressSection.hidden = true;
     resultSection.hidden = false;
     videoList.textContent = "";
+    const thumb = (job.outputs || []).find((o) => o.format === "thumbnail");
+    if (thumb) {
+      const twrap = document.createElement("div");
+      twrap.className = "studio-video";
+      const tlabel = document.createElement("h3");
+      tlabel.textContent = "Thumbnail";
+      const img = document.createElement("img");
+      img.src = thumb.url; img.alt = "Video thumbnail";
+      img.style.maxWidth = "100%"; img.style.borderRadius = "8px";
+      const tdl = document.createElement("a");
+      tdl.className = "studio-download"; tdl.href = thumb.url;
+      tdl.download = "wojak-thumbnail.jpg"; tdl.textContent = "Download thumbnail";
+      twrap.append(tlabel, img, document.createElement("br"), tdl);
+      videoList.appendChild(twrap);
+    }
     for (const out of (job.outputs || [])) {
+      if (out.format === "thumbnail") continue;
       const wrap = document.createElement("div");
       wrap.className = "studio-video";
       const label = document.createElement("h3");
