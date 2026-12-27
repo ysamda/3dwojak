@@ -23,6 +23,7 @@
     .studio-banner.closed { background: #f3e2e2; color: #7f1d1d; }
     .studio textarea { width: 100%; box-sizing: border-box; min-height: 110px;
       padding: 12px; font-size: 16px; border: 2px solid #333; border-radius: 8px; }
+    .studio-group-label { font-weight: bold; margin: 16px 0 0; }
     .studio-toggles { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
     .studio-toggle { padding: 10px 22px; font-size: 16px; border-radius: 999px;
       border: 2px solid #333; background: #fff; color: #333; cursor: pointer; }
@@ -83,7 +84,9 @@
   <main class="studio">
     <h1>Wojak Studio</h1>
     <p>Type an idea, get a finished Wojak video. Free — up to 4 credits a day.
-       Fast: Short 1 credit, Longform 2. Quality: 4 credits, once a day.</p>
+       Both versions can make a Short or a Longform.
+       Fast version: Short 1 credit, Longform 2.
+       Quality version: 4 credits, once a day.</p>
 
     <div id="statusBanner" class="studio-banner closed">Checking if the Studio is open…</div>
 
@@ -91,12 +94,14 @@
     <textarea id="promptInput" maxlength="2000" disabled
       placeholder="e.g. Wojak tries to fix his PC at 3am and Zoomer keeps giving bad advice"></textarea>
 
-    <div class="studio-toggles" role="group" aria-label="Speed or quality">
-      <button type="button" id="modeFast" class="studio-toggle" aria-pressed="true" disabled>Fast · ~6 min</button>
-      <button type="button" id="modeQuality" class="studio-toggle" aria-pressed="false" disabled>Quality · ~30 min · 4 credits · once a day</button>
+    <p class="studio-group-label">Version</p>
+    <div class="studio-toggles" role="group" aria-label="Version">
+      <button type="button" id="modeFast" class="studio-toggle" aria-pressed="true" disabled>Fast version · ~6 min</button>
+      <button type="button" id="modeQuality" class="studio-toggle" aria-pressed="false" disabled>Quality version · ~30 min · 4 credits · once a day</button>
     </div>
-    <p class="studio-note" id="modeNote"></p>
-    <div class="studio-toggles">
+    <p class="studio-note" id="modeNote">Both versions can make a Short or a Longform. Fast version: Short 1 credit, Longform 2 credits.</p>
+    <p class="studio-group-label">Format</p>
+    <div class="studio-toggles" role="group" aria-label="Format">
       <button type="button" id="toggleSubtitles" class="studio-toggle" aria-pressed="true" disabled>Subtitles</button>
       <button type="button" id="toggleLongform" class="studio-toggle" aria-pressed="false" disabled>Longform</button>
       <button type="button" id="toggleShort" class="studio-toggle" aria-pressed="true" disabled>Short</button>
@@ -227,7 +232,7 @@
       ? "Quality already used today — Fast is available."
       : qualityBusy
         ? "Quality is busy right now (one at a time) — Fast is available."
-        : "";
+        : "Both versions can make a Short or a Longform. Fast version: Short 1 credit, Longform 2 credits.";
   }
   function setMode(next) {
     if (next === "quality" && (qualityBusy || qualityUsedToday)) return;
