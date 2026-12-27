@@ -23,6 +23,7 @@
     .studio-banner.closed { background: #f3e2e2; color: #7f1d1d; }
     .studio textarea { width: 100%; box-sizing: border-box; min-height: 110px;
       padding: 12px; font-size: 16px; border: 2px solid #333; border-radius: 8px; }
+    .studio-group-label { font-weight: bold; margin: 16px 0 0; }
     .studio-toggles { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
     .studio-toggle { padding: 10px 22px; font-size: 16px; border-radius: 999px;
       border: 2px solid #333; background: #fff; color: #333; cursor: pointer; }
@@ -82,8 +83,10 @@
 
   <main class="studio">
     <h1>Wojak Studio</h1>
-    <p>Type an idea, get a finished Wojak video. Free — up to 4 credits a day
-       (Short = 1 credit, Longform = 2 credits).</p>
+    <p>Type an idea, get a finished Wojak video. Free — up to 4 credits a day.
+       Both versions can make a Short or a Longform.
+       Fast version: Short 1 credit, Longform 2.
+       Quality version: 4 credits, once a day.</p>
 
     <div id="statusBanner" class="studio-banner closed">Checking if the Studio is open…</div>
 
@@ -91,7 +94,14 @@
     <textarea id="promptInput" maxlength="2000" disabled
       placeholder="e.g. Wojak tries to fix his PC at 3am and Zoomer keeps giving bad advice"></textarea>
 
-    <div class="studio-toggles">
+    <p class="studio-group-label">Version</p>
+    <div class="studio-toggles" role="group" aria-label="Version">
+      <button type="button" id="modeFast" class="studio-toggle" aria-pressed="true" disabled>Fast version · ~6 min</button>
+      <button type="button" id="modeQuality" class="studio-toggle" aria-pressed="false" disabled>Quality version · ~30 min · 4 credits · once a day</button>
+    </div>
+    <p class="studio-note" id="modeNote">Both versions can make a Short or a Longform. Fast version: Short 1 credit, Longform 2 credits.</p>
+    <p class="studio-group-label">Format</p>
+    <div class="studio-toggles" role="group" aria-label="Format">
       <button type="button" id="toggleSubtitles" class="studio-toggle" aria-pressed="true" disabled>Subtitles</button>
       <button type="button" id="toggleLongform" class="studio-toggle" aria-pressed="false" disabled>Longform</button>
       <button type="button" id="toggleShort" class="studio-toggle" aria-pressed="true" disabled>Short</button>
@@ -170,6 +180,9 @@
   };
   let studioOpen = false, queueFull = false, submitting = false,
       jobActive = false, completedTracked = false;
+  let mode = "fast", qualityBusy = false, qualityUsedToday = false;
+  const modeBtns = { fast: el("modeFast"), quality: el("modeQuality") };
+  const modeNote = el("modeNote");
   let turnstileWidgetId = null, turnstileToken = null;
   let jobTimer = null;
   let currentJobId = null;
@@ -202,7 +215,10 @@
   }
   function pressed(btn) { return btn.getAttribute("aria-pressed") === "true"; }
   function setPressed(btn, on) { btn.setAttribute("aria-pressed", on ? "true" : "false"); }
-  function creditCost() { return pressed(toggles.longform) ? 2 : 1; }
+  function creditCost() {
+    if (mode === "quality") return 4;
+    return pressed(toggles.longform) ? 2 : 1;
+  }
 
   function refreshCostNote() {
     const parts = [];
@@ -210,14 +226,32 @@
     if (pressed(toggles.short)) parts.push("Short (under 1 minute, vertical)");
     costNote.textContent = parts.join(" + ") + " = " + creditCost() +
       (creditCost() === 1 ? " credit." : " credits.") +
-      " Daily limit: 4 credits.";
+      " Daily limit: 4 credits." +
+      (mode === "quality" ? " Quality is once a day." : "");
+    modeNote.textContent = qualityUsedToday
+      ? "Quality already used today — Fast is available."
+      : qualityBusy
+        ? "Quality is busy right now (one at a time) — Fast is available."
+        : "Both versions can make a Short or a Longform. Fast version: Short 1 credit, Longform 2 credits.";
   }
+  function setMode(next) {
+    if (next === "quality" && (qualityBusy || qualityUsedToday)) return;
+    mode = next;
+    setPressed(modeBtns.fast, mode === "fast");
+    setPressed(modeBtns.quality, mode === "quality");
+    refreshCostNote();
+  }
+  modeBtns.fast.addEventListener("click", () => setMode("fast"));
+  modeBtns.quality.addEventListener("click", () => setMode("quality"));
 
   function refreshControls() {
     const usable = studioOpen && !queueFull && !submitting && !jobActive;
     promptInput.disabled = !studioOpen || jobActive;
     generateBtn.disabled = !usable;
     for (const btn of Object.values(toggles)) btn.disabled = !studioOpen || jobActive;
+    modeBtns.fast.disabled = !studioOpen || jobActive;
+    modeBtns.quality.disabled = !studioOpen || jobActive ||
+      qualityBusy || qualityUsedToday;
     generateBtn.textContent = jobActive ? "Making your video…" : "Generate video";
   }
 
@@ -257,7 +291,8 @@
   async function pollStatus() {
     let data = null;
     try {
-      const r = await fetch(API_BASE + "/api/status");
+      const r = await fetch(API_BASE + "/api/status",
+                            { headers: authHeaders() });
       if (r.ok) data = await r.json();
     } catch (e) { /* network error -> treat as closed */ }
     studioOpen = !!(data && data.open);
@@ -265,6 +300,11 @@
     const maxWaiting = data ? (data.queue_max_waiting || 3) : 3;
     const running = !!(data && data.running);
     queueFull = studioOpen && waiting >= maxWaiting;
+    qualityBusy = !!(data && data.quality_busy);
+    qualityUsedToday = !!(data && data.quality_used_today);
+    if (mode === "quality" && (qualityBusy || qualityUsedToday) && !jobActive)
+      setMode("fast");
+    refreshCostNote();
     let state;
     if (!studioOpen) {
       state = "closed";
@@ -301,6 +341,7 @@
       progressTitle.textContent = "Making your video…";
     }
     const bits = [];
+    if (job.mode) bits.push(job.mode === "quality" ? "Quality" : "Fast");
     if (job.message) bits.push(job.message);
     if (job.eta_minutes) bits.push("about " + job.eta_minutes + " min to go");
     progressDetail.textContent = bits.join(" · ");
@@ -545,7 +586,8 @@
       const wrap = document.createElement("div");
       wrap.className = "studio-video";
       const label = document.createElement("h3");
-      label.textContent = out.format === "portrait" ? "Short (vertical)" : "Longform (landscape)";
+      label.textContent = (out.format === "portrait" ? "Short (vertical)" : "Longform (landscape)") +
+        (job.mode ? " · " + (job.mode === "quality" ? "Quality" : "Fast") : "");
       const video = document.createElement("video");
       video.controls = true;
       video.playsInline = true;
@@ -561,7 +603,7 @@
                   buildYoutubeBox(job, out));
       videoList.appendChild(wrap);
     }
-    if (!completedTracked) { completedTracked = true; ga("video_completed"); resultSection.scrollIntoView({ behavior: "smooth" }); }
+    if (!completedTracked) { completedTracked = true; ga("video_completed", { mode: job.mode || mode }); resultSection.scrollIntoView({ behavior: "smooth" }); }
   }
 
   function endJob() {
@@ -622,6 +664,8 @@
     limit_reached: "You have used today's free credits. They refill within 24 hours — please come back tomorrow.",
     job_already_active: "You already have a video being made. Wait for it to finish first.",
     turnstile_failed: "The human check failed. Please complete it again and retry.",
+    quality_busy: "Quality is busy right now — only one Quality video at a time. Try Fast, or come back later. No credit was used.",
+    quality_used_today: "You already used today's Quality video. Fast is still available.",
     prompt_required: "Type your idea first.",
     format_required: "Pick at least one: Longform or Short.",
   };
@@ -636,7 +680,7 @@
     }
     ga("generate_click", {
       longform: pressed(toggles.longform), short: pressed(toggles.short),
-      subtitles: pressed(toggles.subtitles),
+      subtitles: pressed(toggles.subtitles), mode: mode,
     });
     submitting = true; refreshControls(); setMessage("Sending your idea…");
     try {
@@ -648,6 +692,7 @@
           subtitles: pressed(toggles.subtitles),
           longform: pressed(toggles.longform),
           short: pressed(toggles.short),
+          mode: mode,
           turnstile_token: turnstileToken,
         }),
       });
@@ -657,6 +702,8 @@
         const code = data.error || "";
         if (code === "limit_reached") ga("limit_reached");
         if (code === "queue_full") ga("queue_full");
+        if (code === "quality_busy") { qualityBusy = true; setMode("fast"); refreshControls(); }
+        if (code === "quality_used_today") { qualityUsedToday = true; setMode("fast"); refreshControls(); }
         setMessage(ERROR_TEXT[code] || "Something went wrong. Please try again in a minute.", true);
         return;
       }
