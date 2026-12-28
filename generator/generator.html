@@ -446,10 +446,12 @@
       a.textContent = "Watch it on YouTube ↗";
       ui.status.append("✅ Published! ", a,
         (thumbAttached ? " Thumbnail attached." : "") +
+        " YouTube checks may run in the background; they don't block your video." +
         " — now make your next video above.");
     } else {
       ui.status.textContent = "✅ Published on your channel!" +
-        (thumbAttached ? " Thumbnail attached." : "");
+        (thumbAttached ? " Thumbnail attached." : "") +
+        " YouTube checks may run in the background; they don't block your video.";
     }
   }
 
